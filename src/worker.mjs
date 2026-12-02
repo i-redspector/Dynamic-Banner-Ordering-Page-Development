@@ -236,12 +236,17 @@ async function receipt(env, url) {
   return json(order);
 }
 
-export default {
-  async fetch(request, env) {
+async function route(request, env, url, corsOrigin) {
     try {
-      const url = new URL(request.url);
       const method = request.method;
       const path = url.pathname;
+      if (method === 'OPTIONS' && corsOrigin) {
+        const allowedMethod = path === '/api/catalog' ? 'GET' : 'POST';
+        if (request.headers.get('Access-Control-Request-Method') !== allowedMethod) {
+          fail('Method is unavailable for the public demo.', 405);
+        }
+        return new Response(null, { status: 204, headers: { ...responseHeaders, 'Access-Control-Allow-Methods': allowedMethod } });
+      }
       if (path === '/api/stripe/webhook' && method === 'POST') {
         const raw = await (await cappedBody(request, 128000)).text();
         await stripeEvent(request, env, raw, sign, equal);
@@ -256,7 +261,9 @@ export default {
       if (!env.DB) fail('The order database is unavailable.', 503);
       if (['POST', 'PUT'].includes(method)) {
         const origin = request.headers.get('origin');
-        if (origin !== url.origin) fail('This request must come from the storefront.', 403);
+        if (origin !== url.origin && !(method === 'POST' && path === '/api/checkout' && corsOrigin)) {
+          fail('This request must come from the storefront.', 403);
+        }
       }
       if (path.startsWith('/api/admin/')) return await admin(request, env, path);
       if (path === '/api/catalog' && method === 'GET') return await publicCatalog(env);
@@ -268,5 +275,17 @@ export default {
       console.error(error.message);
       return json({ error: 'Something went wrong. Please try again.' }, 500);
     }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const publicDemoRoute = ['/api/catalog', '/api/checkout'].includes(url.pathname);
+    const origin = request.headers.get('Origin');
+    const corsOrigin = publicDemoRoute && env.DEMO_MODE === 'true' && origin && origin === env.DEMO_STOREFRONT_ORIGIN ? origin : null;
+    const response = await route(request, env, url, corsOrigin);
+    if (publicDemoRoute) response.headers.append('Vary', 'Origin');
+    if (corsOrigin) response.headers.set('Access-Control-Allow-Origin', corsOrigin);
+    return response;
   },
 };
