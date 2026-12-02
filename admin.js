@@ -1,5 +1,5 @@
-import { fileTypes, money } from './catalog.js';
-import { api, apiOrigin, jsonRequest } from './api.js';
+import { fileTypes, money } from './catalog.js?v=a9e68eadbc54';
+import { api, apiOrigin, jsonRequest } from './api.js?v=a9e68eadbc54';
 
 const $ = (id) => document.getElementById(id);
 let revision;
