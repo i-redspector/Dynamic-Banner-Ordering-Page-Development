@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Demo admin | Bannerworks</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/admin-demo.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/" aria-label="Bannerworks home"><span class="brand-mark" aria-hidden="true">▰</span> bannerworks<span class="brand-period">.</span></a>
+        <nav aria-label="Main navigation">
+          <a href="/">Banner builder</a><a href="/admin" class="nav-current" aria-current="page">Admin demo</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap admin">
+      <div class="admin-heading">
+        <div><h1>Demo admin<span>.</span></h1></div>
+        <button class="secondary" type="button" id="reset-demo" disabled>Reset demo</button>
+      </div>
+      <section class="card admin-card" aria-labelledby="demo-heading">
+        <div class="admin-section">
+          <div>
+            <h2 id="demo-heading">Try the catalog settings</h2>
+            <p>Edit the sample settings, save, and check a quote below. Your changes are isolated to this browser tab.</p>
+          </div>
+        </div>
+        <a href="#quote-preview">Go to quote preview</a>
+      </section>
+      <p id="admin-status" role="status" hidden></p>
+      <!-- catalog-editor -->
+      <section class="card admin-card" id="quote-preview" aria-labelledby="quote-heading" hidden>
+        <div class="admin-section"><div><h2 id="quote-heading">Quote preview</h2><p>Uses your saved demo settings.</p></div></div>
+        <form id="preview-form">
+          <div class="grid-two">
+            <label>Preview width (m)<input name="width" type="number" value="2" step="0.001" /></label>
+            <label>Preview height (m)<input name="height" type="number" value="1" step="0.001" /></label>
+            <label>Preview material<select name="material"></select></label>
+            <label>Preview quantity<input name="quantity" type="number" value="1" min="1" max="100" step="1" /></label>
+          </div>
+          <fieldset id="preview-finishing" class="format-list"><legend>Preview finishing</legend></fieldset>
+          <p class="error" id="preview-error" role="status" hidden></p>
+          <div class="total"><strong>Sample total</strong><output id="preview-total" aria-live="polite">—</output></div>
+        </form>
+        <p class="hint" id="preview-artwork"></p>
+      </section>
+    </main>
+  </body>
+</html>

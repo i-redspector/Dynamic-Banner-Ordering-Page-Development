@@ -53,67 +53,7 @@
           ><button class="primary" type="submit">Sign in</button>
         </div>
       </form>
-      <form id="settings" hidden>
-        <section class="card admin-card">
-          <div class="admin-section">
-            <div>
-              <h2>Materials</h2>
-              <p>Set the print price per square metre.</p>
-            </div>
-            <button class="secondary" type="button" id="add-material">
-              + Add material
-            </button>
-          </div>
-          <div id="materials"></div>
-        </section>
-        <section class="card admin-card">
-          <div class="admin-section">
-            <div>
-              <h2>Finishing</h2>
-              <p>Set the fixed charge per banner for each option.</p>
-            </div>
-            <button class="secondary" type="button" id="add-finishing">
-              + Add finishing
-            </button>
-          </div>
-          <div id="finishing"></div>
-        </section>
-        <section class="card admin-card">
-          <div class="admin-section">
-            <div>
-              <h2>Size limits</h2>
-              <p>
-                Dimensions are in metres. The storefront applies these limits to
-                every material.
-              </p>
-            </div>
-          </div>
-          <div class="grid-two" id="size-limits"></div>
-        </section>
-        <section class="card admin-card">
-          <div class="admin-section">
-            <div>
-              <h2>Artwork rules</h2>
-              <p>Choose the supported file formats and maximum upload size.</p>
-            </div>
-          </div>
-          <label for="max-file"
-            >Maximum file size (MB)<input
-              id="max-file"
-              type="number"
-              min="1"
-              max="20"
-              step="1"
-              required
-          /></label>
-          <div class="format-list" id="formats"></div>
-        </section>
-        <div class="admin-actions">
-          <button class="primary" type="submit" id="save-catalog">
-            Save catalog
-          </button>
-        </div>
-      </form>
+      <!-- catalog-editor -->
       <section class="card admin-card order-card" id="orders-panel" hidden>
         <div class="admin-section">
           <div>

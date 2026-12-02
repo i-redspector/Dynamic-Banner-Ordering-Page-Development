@@ -3,7 +3,7 @@
 A responsive storefront with instant quotes, artwork upload, checkout and an admin catalog. The contest deployment uses **demo checkout**. It stores sample orders without collecting payment. Use sample contact details and artwork there.
 
 [Open the public contest demo](https://i-redspector.github.io/Dynamic-Banner-Ordering-Page-Development/).
-[Open the demo admin panel](https://i-redspector.github.io/Dynamic-Banner-Ordering-Page-Development/admin/).
+[Try the demo admin panel without signing in](https://i-redspector.github.io/Dynamic-Banner-Ordering-Page-Development/admin/).
 
 - Storefront at `/`
 - Admin at `/admin`
@@ -40,9 +40,9 @@ This project uses a standalone Cloudflare Worker, a D1 database and a private R2
 
 ## Publish the contest demo on GitHub Pages
 
-The `gh-pages` branch contains the public contest storefront and the owner-only demo admin interface. The Worker provides the catalog, order API and artwork downloads. Owner sign-in briefly opens the identity provider and then returns to the GitHub Pages admin link. The admin session lasts at most an hour and ends when the page is refreshed or closed.
+The `gh-pages` branch contains the contest storefront and a no-login admin demo. Guests can edit materials, finishing, size limits, and artwork rules and see the saved settings applied to a quote. The admin demo keeps its data in the current browser tab and has no network access. The deployed Worker serves the real admin panel at `/admin` with owner authentication.
 
-1. On the Worker, set `DEMO_MODE=true` and set `DEMO_STOREFRONT_ORIGIN` to the GitHub Pages origin, without the repository path. Set `DEMO_ADMIN_URL` to the complete Pages admin link, including the trailing slash. Hosted owner sign-in requires `ADMIN_EMAIL`. Deploy the Worker with those settings.
+1. On the Worker, set `DEMO_MODE=true` and set `DEMO_STOREFRONT_ORIGIN` to the GitHub Pages origin, without the repository path. Leave `DEMO_ADMIN_URL` unset for the no-login admin demo. Deploy the Worker with those settings.
 2. Run `npm run build:pages -- https://YOUR-DEMO-BACKEND`. Copy the contents of `dist/pages/`, including `.nojekyll`, into the root of `gh-pages` and push that branch.
 3. In the repository’s Pages settings, select deployment from the `gh-pages` branch at `/(root)`. Use this setup for sample orders with demo data. Production checkout belongs on the deployed Worker with the merchant's domain and credentials.
 
@@ -56,7 +56,7 @@ Checkout charges the calculated banner total in USD and uses a pickup workflow. 
 
 ## Admin handoff
 
-1. Open **Admin**, then sign in with the configured account or access key.
+1. Open `/admin` on the deployed Worker or local server, then sign in with the configured account or access key.
 2. Under **Materials**, add a material, enter its USD per square metre and mark it active. Existing options can be retired by clearing **Active**.
 3. Under **Finishing**, set a flat surcharge per banner. Add eyelets here when ready. Changes to finishing options use the same pricing logic.
 4. Set the four size limits in metres and select the accepted artwork formats and upload size. Save, then open the storefront in a separate tab and confirm the new rates.
