@@ -1,0 +1,16 @@
+export async function api(path, options) {
+  const response = await fetch('/api' + path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || 'The request could not be completed. Try again.');
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+export const jsonRequest = (method, data) => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(data),
+});

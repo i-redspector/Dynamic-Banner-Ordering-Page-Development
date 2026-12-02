@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Print admin | Bannerworks</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/"
+          ><span class="brand-mark" aria-hidden="true">▰</span> bannerworks<span
+            class="brand-period"
+            >.</span
+          ></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="/">Banner builder</a
+          ><a href="/admin" class="nav-current">Admin</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap admin">
+      <div class="admin-heading">
+        <div>
+          <div class="eyebrow">STOREFRONT MANAGEMENT</div>
+          <h1>Print admin<span>.</span></h1>
+        </div>
+        <button type="button" id="logout" class="secondary" hidden>
+          Sign out
+        </button>
+      </div>
+      <p id="admin-status" role="status" hidden></p>
+      <form class="card admin-card login" id="login" hidden>
+        <h2>Admin sign-in</h2>
+        <a
+          class="secondary"
+          href="/signin-with-chatgpt?return_to=%2Fadmin"
+          target="_top"
+          id="site-login"
+          hidden
+          >Sign in with ChatGPT</a
+        >
+        <div id="key-login" hidden>
+          <label for="access-key"
+            >Admin access key<input
+              id="access-key"
+              type="password"
+              autocomplete="current-password" /></label
+          ><button class="primary" type="submit">Sign in</button>
+        </div>
+      </form>
+      <form id="settings" hidden>
+        <section class="card admin-card">
+          <div class="admin-section">
+            <div>
+              <h2>Materials</h2>
+              <p>Set the print price per square metre.</p>
+            </div>
+            <button class="secondary" type="button" id="add-material">
+              + Add material
+            </button>
+          </div>
+          <div id="materials"></div>
+        </section>
+        <section class="card admin-card">
+          <div class="admin-section">
+            <div>
+              <h2>Finishing</h2>
+              <p>Set the fixed charge per banner for each option.</p>
+            </div>
+            <button class="secondary" type="button" id="add-finishing">
+              + Add finishing
+            </button>
+          </div>
+          <div id="finishing"></div>
+        </section>
+        <section class="card admin-card">
+          <div class="admin-section">
+            <div>
+              <h2>Size limits</h2>
+              <p>
+                Dimensions are in metres. The storefront applies these limits to
+                every material.
+              </p>
+            </div>
+          </div>
+          <div class="grid-two" id="size-limits"></div>
+        </section>
+        <section class="card admin-card">
+          <div class="admin-section">
+            <div>
+              <h2>Artwork rules</h2>
+              <p>Choose the supported file formats and maximum upload size.</p>
+            </div>
+          </div>
+          <label for="max-file"
+            >Maximum file size (MB)<input
+              id="max-file"
+              type="number"
+              min="1"
+              max="20"
+              step="1"
+              required
+          /></label>
+          <div class="format-list" id="formats"></div>
+        </section>
+        <div class="admin-actions">
+          <button class="primary" type="submit" id="save-catalog">
+            Save catalog
+          </button>
+        </div>
+      </form>
+      <section class="card admin-card order-card" id="orders-panel" hidden>
+        <div class="admin-section">
+          <div>
+            <h2>Recent orders</h2>
+            <p>View order details, payment status and artwork.</p>
+          </div>
+          <button class="secondary" type="button" id="refresh-orders">
+            Refresh
+          </button>
+        </div>
+        <div id="orders"></div>
+      </section>
+    </main>
+  </body>
+</html>

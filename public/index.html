@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f7fb" />
+    <meta
+      name="description"
+      content="Configure a custom printed banner, see your price instantly, and add artwork online."
+    />
+    <title>Custom Vinyl Banners | Bannerworks</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/shop.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#configure">Skip to configurator</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/" aria-label="Bannerworks home"
+          ><span class="brand-mark" aria-hidden="true">▰</span> bannerworks<span
+            class="brand-period"
+            >.</span
+          ></a
+        >
+        <nav aria-label="Main navigation">
+          <a class="nav-current" href="/">Banner builder</a
+          ><a href="/admin">Admin</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Print shop</a><span aria-hidden="true">/</span
+        ><span>Custom vinyl banners</span>
+      </div>
+      <div class="product-layout">
+        <section class="product" aria-labelledby="title">
+          <div class="eyebrow">MADE TO MEASURE</div>
+          <h1 id="title">
+            Custom vinyl<br class="desktop-break" />
+            banners<span>.</span>
+          </h1>
+          <p class="intro">
+            Big message, custom fit. Choose your size, finish, and artwork for a
+            banner made to your specifications.
+          </p>
+          <figure class="hero">
+            <img
+              src="/banner.webp"
+              alt="Cobalt blue vinyl banner printed with MAKE IT LOUD and an orange sunburst on a concrete wall"
+              width="1200"
+              height="800"
+              fetchpriority="high"
+            />
+            <figcaption>
+              <span class="caption-dot"></span> Printed vinyl · Artwork example
+            </figcaption>
+          </figure>
+          <div class="product-details">
+            <div>
+              <strong>Made to your size</strong
+              ><span>Enter your exact width and height.</span>
+            </div>
+            <div>
+              <strong>Ready for your artwork</strong
+              ><span
+                >Upload a finished design or send production guidelines.</span
+              >
+            </div>
+          </div>
+        </section>
+        <section id="configure" class="config" aria-labelledby="config-heading">
+          <div class="card builder">
+            <div class="builder-heading">
+              <div>
+                <h2 id="config-heading">Build your banner</h2>
+                <p>Choose your specs to get an instant price.</p>
+              </div>
+              <span class="live"><i></i> Live pricing</span>
+            </div>
+            <form id="builder-form">
+              <fieldset>
+                <legend>Dimensions</legend>
+                <div class="grid-two">
+                  <label for="width"
+                    >Width
+                    <span class="unit-field">
+                      <input
+                        id="width"
+                        name="width"
+                        type="number"
+                        step="0.001"
+                        inputmode="decimal"
+                        required
+                      /><span>m</span>
+                    </span></label
+                  >
+                  <label for="height"
+                    >Height
+                    <span class="unit-field">
+                      <input
+                        id="height"
+                        name="height"
+                        type="number"
+                        step="0.001"
+                        inputmode="decimal"
+                        required
+                      /><span>m</span>
+                    </span></label
+                  >
+                </div>
+                <p class="hint dimension-hint" id="limits"></p>
+              </fieldset>
+              <fieldset>
+                <legend><label for="material">Material</label></legend>
+                <select id="material" name="material" required></select>
+                <p class="hint" id="material-hint"></p>
+              </fieldset>
+              <fieldset>
+                <legend>
+                  Finishing <span class="optional">Optional</span>
+                </legend>
+                <div class="finish-list" id="finish-list"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Artwork</legend>
+                <div class="art-tabs" aria-label="Artwork type">
+                  <button type="button" data-art="artwork" aria-pressed="true">
+                    Finished artwork
+                  </button>
+                  <button
+                    type="button"
+                    data-art="guidelines"
+                    aria-pressed="false"
+                  >
+                    Artwork guidelines
+                  </button>
+                </div>
+                <div class="drop" id="drop">
+                  <span class="upload-icon" aria-hidden="true">↑</span>
+                  <div>
+                    <label for="file" id="file-prompt">Choose a file</label
+                    ><span class="drop-text"> or drag and drop</span>
+                    <div class="hint" id="file-rules"></div>
+                  </div>
+                  <input type="file" id="file" class="file-input" />
+                </div>
+                <div class="selected-file" id="selected-file" hidden>
+                  <span id="file-name"></span
+                  ><button class="text-button" type="button" id="remove-file">
+                    Remove
+                  </button>
+                </div>
+                <label id="notes-label" class="notes" for="notes" hidden
+                  >Production notes<textarea
+                    id="notes"
+                    maxlength="2000"
+                    rows="3"
+                    placeholder="Tell us about your layout, text, or colors."
+                  ></textarea>
+                </label>
+                <p id="file-error" class="error" role="alert" hidden></p>
+              </fieldset>
+            </form>
+          </div>
+          <div class="card summary" aria-labelledby="summary-heading">
+            <div class="summary-head">
+              <h2 id="summary-heading">Order summary</h2>
+              <label for="quantity"
+                >Qty
+                <input
+                  id="quantity"
+                  type="number"
+                  min="1"
+                  max="100"
+                  step="1"
+                  value="1"
+                  inputmode="numeric"
+                  required
+              /></label>
+            </div>
+            <dl>
+              <div>
+                <dt id="base-label">Print</dt>
+                <dd id="base-price">—</dd>
+              </div>
+              <div>
+                <dt>Finishing</dt>
+                <dd id="finish-price">—</dd>
+              </div>
+            </dl>
+            <div class="total">
+              <strong>Order total</strong
+              ><output id="total" aria-live="polite">—</output>
+            </div>
+            <p id="builder-error" class="error" role="alert" hidden></p>
+            <button
+              type="submit"
+              form="builder-form"
+              class="primary wide"
+              id="checkout-button"
+              disabled
+            >
+              Continue to checkout
+            </button>
+            <p class="hint centered" id="payment-note"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href="/"
+          ><span class="brand-mark" aria-hidden="true">▰</span> bannerworks<span
+            class="brand-period"
+            >.</span
+          ></a
+        ><span>Custom banner printing</span>
+      </div>
+    </footer>
+
+    <dialog id="checkout">
+      <form id="checkout-form">
+        <div class="dialog-heading">
+          <h2>Checkout</h2>
+          <button
+            type="button"
+            class="close"
+            aria-label="Close checkout"
+            id="close-checkout"
+          >
+            ×
+          </button>
+        </div>
+        <p class="hint" id="checkout-details"></p>
+        <label for="customer-name"
+          >Name<input
+            id="customer-name"
+            autocomplete="name"
+            required
+            maxlength="100"
+        /></label>
+        <label for="customer-email"
+          >Email<input
+            id="customer-email"
+            type="email"
+            autocomplete="email"
+            required
+            maxlength="254"
+        /></label>
+        <div class="total">
+          <strong>Total</strong><output id="checkout-total"></output>
+        </div>
+        <p class="error" id="checkout-error" role="alert" hidden></p>
+        <button class="primary wide" type="submit" id="place-order"></button>
+        <p class="hint centered" id="checkout-note"></p>
+      </form>
+    </dialog>
+    <dialog id="receipt">
+      <div class="dialog-heading">
+        <h2 id="receipt-heading">Order received</h2>
+      </div>
+      <p id="receipt-message" role="status"></p>
+      <button class="primary wide" type="button" id="close-receipt">
+        Back to builder
+      </button>
+    </dialog>
+  </body>
+</html>
