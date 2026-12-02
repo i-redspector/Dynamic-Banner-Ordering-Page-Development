@@ -1,4 +1,5 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 
 const backend = new URL(process.argv[2]);
 if (backend.protocol !== 'https:' || backend.pathname !== '/' || backend.search || backend.hash || backend.username || backend.password) {
@@ -7,6 +8,9 @@ if (backend.protocol !== 'https:' || backend.pathname !== '/' || backend.search 
 
 const destination = 'dist/pages/';
 const files = ['styles.css', 'api.js', 'banner.webp'];
+const scriptFiles = ['public/shop.js', 'public/admin.js', 'public/api.js', 'src/catalog.mjs'];
+const version = createHash('sha256').update((await Promise.all(scriptFiles.map((file) => readFile(file, 'utf8')))).join('\n')).digest('hex').slice(0, 12);
+const scriptURL = (path) => path + '?v=' + version;
 const config = [
   '<meta name="banner-api-origin" content="' + backend.origin + '">',
   '<meta name="referrer" content="same-origin">',
@@ -18,14 +22,17 @@ async function page(file, prefix, adminHref) {
     .replace('<head>', '<head>\n    ' + config.join('\n    '))
     .replace('href="/signin-with-chatgpt?return_to=%2Fadmin"', 'href="#sign-in"')
     .replace(/(href|src)="\/([^"/]*)"/g, (_, attribute, path) => {
-      const href = path === 'admin' ? adminHref : prefix + path;
+      const href = path === 'admin' ? adminHref : prefix + (path.endsWith('.js') ? scriptURL(path) : path);
       return attribute + '="' + href + '"';
     });
 }
 
 async function copyModule(file) {
   const source = await readFile('public/' + file, 'utf8');
-  await writeFile(destination + file, source.replace("'./catalog.mjs'", "'./catalog.js'"));
+  const module = source
+    .replace("'./catalog.mjs'", "'" + scriptURL('./catalog.js') + "'")
+    .replace("'./api.js'", "'" + scriptURL('./api.js') + "'");
+  await writeFile(destination + file, module);
 }
 
 await mkdir(destination + 'admin', { recursive: true });
