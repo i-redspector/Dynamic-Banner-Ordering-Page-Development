@@ -319,22 +319,21 @@ h2 {
   line-height: 1.4;
 }
 .live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  gap: 2px;
+  justify-items: end;
   white-space: nowrap;
-  background: #e8f8ef;
-  color: #176344;
-  border-radius: 100px;
+  background: var(--brand-pale);
+  color: var(--brand-dark);
+  border-radius: 10px;
   font-size: 0.74rem;
   font-weight: 750;
-  padding: 7px 9px;
+  padding: 6px 10px;
 }
-.live i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #23996a;
+.live output {
+  font-size: 1.15rem;
+  font-weight: 850;
+  letter-spacing: -0.035em;
 }
 #builder-form {
   display: grid;
@@ -808,8 +807,8 @@ dialog .total {
   }
 }
 @media (max-width: 370px) {
-  .live {
-    display: none;
+  .builder-heading {
+    flex-wrap: wrap;
   }
   .product-details {
     grid-template-columns: 1fr;

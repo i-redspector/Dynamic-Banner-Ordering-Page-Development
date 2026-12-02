@@ -43,12 +43,13 @@ function updatePrice() {
     $('base-price').textContent = money(orderPrice.print);
     $('finish-price').textContent = orderPrice.finish ? money(orderPrice.finish) : '—';
     $('total').textContent = money(orderPrice.total);
+    $('live-total').textContent = money(orderPrice.total);
     $('checkout-button').disabled = mode === 'closed';
     showMessage('builder-error', '');
   } catch (error) {
     orderPrice = null;
     $('base-label').textContent = 'Print';
-    for (const id of ['base-price', 'finish-price', 'total']) $(id).textContent = '—';
+    for (const id of ['base-price', 'finish-price', 'total', 'live-total']) $(id).textContent = '—';
     $('checkout-button').disabled = true;
     showMessage('builder-error', error.message);
   }
