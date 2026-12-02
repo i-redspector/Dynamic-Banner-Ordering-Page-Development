@@ -1,5 +1,5 @@
-import { allowedFileText, areaText, money, quote, validateFile } from './catalog.js?v=a9e68eadbc54';
-import { api } from './api.js?v=a9e68eadbc54';
+import { allowedFileText, areaText, money, quote, validateFile } from './catalog.js?v=d2f488dc4098';
+import { api } from './api.js?v=d2f488dc4098';
 
 const $ = (id) => document.getElementById(id);
 const width = $('width');
