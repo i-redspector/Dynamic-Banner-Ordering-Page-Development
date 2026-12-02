@@ -11,8 +11,9 @@ const artworkDirectory = join(dataDirectory, 'artwork');
 await mkdir(artworkDirectory, { recursive: true });
 const sqlite = new DatabaseSync(join(dataDirectory, 'store.sqlite'));
 sqlite.exec('PRAGMA journal_mode = WAL');
-if (!sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog'").get()) {
-  sqlite.exec(await readFile('drizzle/0000_catalog_orders.sql', 'utf8'));
+const tableExists = sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+for (const [table, migration] of [['catalog', '0000_catalog_orders'], ['demo_admin_auth', '0001_demo_admin_auth']]) {
+  if (!tableExists.get(table)) sqlite.exec(await readFile('drizzle/' + migration + '.sql', 'utf8'));
 }
 
 function prepared(sql, bindings = []) {

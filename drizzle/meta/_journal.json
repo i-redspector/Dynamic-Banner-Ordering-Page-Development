@@ -1,1 +1,1 @@
-{"version":"7","dialect":"sqlite","entries":[{"idx":0,"version":"6","when":1782115200000,"tag":"0000_catalog_orders","breakpoints":true}]}
+{"version":"7","dialect":"sqlite","entries":[{"idx":0,"version":"6","when":1782115200000,"tag":"0000_catalog_orders","breakpoints":true},{"idx":1,"version":"6","when":1796176800000,"tag":"0001_demo_admin_auth","breakpoints":true}]}

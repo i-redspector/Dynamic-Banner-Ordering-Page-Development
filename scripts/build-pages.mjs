@@ -7,22 +7,33 @@ if (backend.protocol !== 'https:' || backend.pathname !== '/' || backend.search 
 
 const destination = 'dist/pages/';
 const files = ['styles.css', 'api.js', 'banner.webp'];
-const source = await readFile('public/index.html', 'utf8');
-const shop = await readFile('public/shop.js', 'utf8');
 const config = [
   '<meta name="banner-api-origin" content="' + backend.origin + '">',
   '<meta name="referrer" content="same-origin">',
   '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; connect-src ' + backend.origin + '; base-uri \'none\'; form-action \'self\'">',
 ];
-const page = source
-  .replace('<head>', '<head>\n    ' + config.join('\n    '))
-  .replace('href="/admin"', 'href="' + backend.origin + '/admin"')
-  .replace(/(href|src)="\/([^"/]*)"/g, (_, attribute, path) => attribute + '="./' + path + '"');
+async function page(file, prefix, adminHref) {
+  const source = await readFile('public/' + file, 'utf8');
+  return source
+    .replace('<head>', '<head>\n    ' + config.join('\n    '))
+    .replace('href="/signin-with-chatgpt?return_to=%2Fadmin"', 'href="#sign-in"')
+    .replace(/(href|src)="\/([^"/]*)"/g, (_, attribute, path) => {
+      const href = path === 'admin' ? adminHref : prefix + path;
+      return attribute + '="' + href + '"';
+    });
+}
 
-await mkdir(destination, { recursive: true });
+async function copyModule(file) {
+  const source = await readFile('public/' + file, 'utf8');
+  await writeFile(destination + file, source.replace("'./catalog.mjs'", "'./catalog.js'"));
+}
+
+await mkdir(destination + 'admin', { recursive: true });
 await Promise.all([
-  writeFile(destination + 'index.html', page),
-  writeFile(destination + 'shop.js', shop.replace("'./catalog.mjs'", "'./catalog.js'")),
+  writeFile(destination + 'index.html', await page('index.html', './', './admin/')),
+  writeFile(destination + 'admin/index.html', await page('admin.html', '../', './')),
+  copyModule('shop.js'),
+  copyModule('admin.js'),
   writeFile(destination + '.nojekyll', ''),
   copyFile('src/catalog.mjs', destination + 'catalog.js'),
   ...files.map((file) => copyFile('public/' + file, destination + file)),

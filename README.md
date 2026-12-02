@@ -3,6 +3,7 @@
 A responsive storefront with instant quotes, artwork upload, checkout and an admin catalog. The contest deployment uses **demo checkout**. It stores sample orders without collecting payment. Use sample contact details and artwork there.
 
 [Open the public contest demo](https://i-redspector.github.io/Dynamic-Banner-Ordering-Page-Development/).
+[Open the demo admin panel](https://i-redspector.github.io/Dynamic-Banner-Ordering-Page-Development/admin/).
 
 - Storefront at `/`
 - Admin at `/admin`
@@ -32,16 +33,16 @@ The local admin key is available in that shell's `ADMIN_KEY` variable. Use it in
 This project uses a standalone Cloudflare Worker, a D1 database and a private R2 bucket. The same pricing module runs in the browser and on the server. Splitting the order page onto a subdomain allows the existing PHP site to keep its current hosting and lets the order page deploy independently.
 
 1. Build with `npm ci` and `npm run build`. The Worker entry point is `dist/server/index.js`. It includes the HTML, scripts, stylesheet and product image.
-2. For a new ChatGPT Site, register it and set its project ID in `.openai/hosting.json`. Deploy the Worker with the manifest. Sites provisions the `DB` and `BUCKET` bindings and applies the SQL in `drizzle/`. For a direct Cloudflare deployment, bind a D1 database as `DB`, bind a private R2 bucket as `BUCKET`, and apply `drizzle/0000_catalog_orders.sql` to the database before serving traffic.
+2. For a new ChatGPT Site, register it and set its project ID in `.openai/hosting.json`. Deploy the Worker with the manifest. Sites provisions the `DB` and `BUCKET` bindings and applies the SQL in `drizzle/`. For a direct Cloudflare deployment, bind a D1 database as `DB`, bind a private R2 bucket as `BUCKET`, and apply the numbered SQL migrations in `drizzle/` in order before serving traffic.
 3. Configure `ADMIN_EMAIL` on ChatGPT Sites to allow the designated owner through ChatGPT sign-in. This option trusts the identity headers injected by Sites. On other hosts, leave it unset and configure a secret `ADMIN_KEY` with at least 32 random characters.
 4. Point an ordering subdomain to the deployment and link it from the PHP site. Replace the logo and page header in `public/index.html` and `public/admin.html`, and match the site's styles in `public/styles.css`. The current theme uses sample Bannerworks branding. A same-origin integration can route the whole application through its own virtual host. A path-prefix deployment needs the root-relative links and API routes adapted to that prefix.
 5. The current repository has no PHP site theme, MySQL connection or existing cart API. Connecting those assets or replacing D1 with MySQL requires the client's template and interface details. The existing PHP site can link straight to the ordering subdomain without a database change.
 
 ## Publish the contest demo on GitHub Pages
 
-The `gh-pages` branch contains the public contest storefront. Catalog and demo checkout requests connect to the deployed Worker. Admin sign-in and artwork downloads run on the Worker origin.
+The `gh-pages` branch contains the public contest storefront and the owner-only demo admin interface. The Worker provides the catalog, order API and artwork downloads. Owner sign-in briefly opens the identity provider and then returns to the GitHub Pages admin link. The admin session lasts at most an hour and ends when the page is refreshed or closed.
 
-1. On the Worker, set `DEMO_MODE=true` and set `DEMO_STOREFRONT_ORIGIN` to the GitHub Pages origin, without the repository path. Deploy the Worker with those settings.
+1. On the Worker, set `DEMO_MODE=true` and set `DEMO_STOREFRONT_ORIGIN` to the GitHub Pages origin, without the repository path. Set `DEMO_ADMIN_URL` to the complete Pages admin link, including the trailing slash. Hosted owner sign-in requires `ADMIN_EMAIL`. Deploy the Worker with those settings.
 2. Run `npm run build:pages -- https://YOUR-DEMO-BACKEND`. Copy the contents of `dist/pages/`, including `.nojekyll`, into the root of `gh-pages` and push that branch.
 3. In the repository’s Pages settings, select deployment from the `gh-pages` branch at `/(root)`. Use this setup for sample orders with demo data. Production checkout belongs on the deployed Worker with the merchant's domain and credentials.
 

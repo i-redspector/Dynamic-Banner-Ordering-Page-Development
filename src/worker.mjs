@@ -17,6 +17,9 @@ const fail = (message, status) => { throw new ValidationError(message, status); 
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: { ...responseHeaders, ...headers } });
 const hex = (buffer) => Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
 const hash = async (data) => hex(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? encoder.encode(data) : data));
+const randomSecret = () => hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+const isSecret = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const seconds = () => Math.floor(Date.now() / 1000);
 
 async function readJson(request, cap = 128000) {
   const bytes = await cappedBody(request, cap);
@@ -77,6 +80,56 @@ async function operator(request, env) {
   return equal(signature, await sign(payload, key)) ? 'local' : null;
 }
 
+function demoAdminTarget(env) {
+  if (env.DEMO_MODE !== 'true' || !env.ADMIN_EMAIL || !env.DEMO_ADMIN_URL) return null;
+  const target = URL.parse(env.DEMO_ADMIN_URL);
+  return target?.protocol === 'https:' && target.origin === env.DEMO_STOREFRONT_ORIGIN && !target.username && !target.password ? target : null;
+}
+
+async function authorizeDemoAdmin(request, env, url) {
+  const target = demoAdminTarget(env);
+  if (!target) fail('Demo admin sign-in is unavailable.', 404);
+  const state = url.searchParams.get('state');
+  const challenge = url.searchParams.get('challenge');
+  if (!isSecret(state) || !isSecret(challenge)) fail('Invalid admin sign-in request.');
+  if (!request.headers.get('oai-authenticated-user-id')) {
+    const signIn = new URL('/signin-with-chatgpt', url);
+    signIn.searchParams.set('return_to', url.pathname + url.search);
+    return new Response(null, { status: 302, headers: { ...responseHeaders, Location: signIn.href } });
+  }
+  const returnData = new URLSearchParams({ state });
+  if (isSiteOwner(request, env)) {
+    const code = randomSecret();
+    await env.DB.prepare('DELETE FROM demo_admin_auth WHERE expires_at <= ?').bind(seconds()).run();
+    await env.DB.prepare('INSERT INTO demo_admin_auth (grant_hash, challenge, expires_at) VALUES (?, ?, ?)')
+      .bind(await hash(code), challenge, seconds() + 300).run();
+    returnData.set('code', code);
+  } else {
+    returnData.set('error', 'owner');
+  }
+  target.hash = returnData.toString();
+  return new Response(null, { status: 302, headers: { ...responseHeaders, Location: target.href } });
+}
+
+async function exchangeAdminGrant(request, db) {
+  const grant = await readJson(request, 2048);
+  if (!isSecret(grant?.code) || !isSecret(grant?.verifier)) fail('Invalid admin sign-in request.');
+  const token = randomSecret();
+  const result = await db.prepare('UPDATE demo_admin_auth SET session_hash = ?, expires_at = ? WHERE grant_hash = ? AND challenge = ? AND session_hash IS NULL AND expires_at > ?')
+    .bind(await hash(token), seconds() + 3600, await hash(grant.code), await hash(grant.verifier), seconds()).run();
+  if (!result.meta.changes) fail('Sign-in expired. Sign in again to continue.', 401);
+  return json({ token });
+}
+
+async function demoAdminSession(request, db) {
+  const bearer = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+  if (!bearer) return null;
+  const sessionHash = await hash(bearer);
+  const session = await db.prepare('SELECT 1 FROM demo_admin_auth WHERE session_hash = ? AND expires_at > ?')
+    .bind(sessionHash, seconds()).first();
+  return session ? sessionHash : null;
+}
+
 async function readCatalog(db) {
   const row = await db.prepare('SELECT revision, details FROM catalog WHERE id = 1').first();
   return row ? { ...JSON.parse(row.details), revision: row.revision } : sampleCatalog;
@@ -99,13 +152,16 @@ async function publicCatalog(env) {
   });
 }
 
-async function admin(request, env, pathname) {
+async function admin(request, env, pathname, remote) {
   const method = request.method;
   const db = env.DB;
+  if (pathname === '/api/admin/exchange' && method === 'POST' && remote) return exchangeAdminGrant(request, db);
+  const sessionHash = remote ? await demoAdminSession(request, db) : null;
+  const signedIn = remote ? (sessionHash ? 'demo' : null) : await operator(request, env);
   if (pathname === '/api/admin/session' && method === 'GET') {
-    return json({ operator: await operator(request, env), siteLogin: Boolean(env.ADMIN_EMAIL), keyLogin: Boolean(env.ADMIN_KEY) });
+    return json({ operator: signedIn, siteLogin: Boolean(env.ADMIN_EMAIL), keyLogin: !remote && Boolean(env.ADMIN_KEY) });
   }
-  if (pathname === '/api/admin/login' && method === 'POST') {
+  if (pathname === '/api/admin/login' && method === 'POST' && !remote) {
     if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 32) fail('Access-key sign-in is unavailable.', 403);
     const data = await readJson(request, 2048);
     if (typeof data?.key !== 'string' || !equal(await hash(data.key), await hash(env.ADMIN_KEY))) fail('Invalid access key.', 401);
@@ -114,9 +170,13 @@ async function admin(request, env, pathname) {
     return json({ ok: true }, 200, { 'Set-Cookie': loginCookie(request, payload + '.' + await sign(payload, env.ADMIN_KEY), ttl) });
   }
   if (pathname === '/api/admin/logout' && method === 'POST') {
+    if (remote) {
+      if (sessionHash) await db.prepare('DELETE FROM demo_admin_auth WHERE session_hash = ?').bind(sessionHash).run();
+      return json({ ok: true });
+    }
     return json({ ok: true }, 200, { 'Set-Cookie': loginCookie(request, '', 0) });
   }
-  if (!(await operator(request, env))) fail('Sign in to manage the store.', 401);
+  if (!signedIn) fail('Sign in to manage the store.', 401);
   if (pathname === '/api/admin/catalog' && method === 'GET') return json(await readCatalog(db));
   if (pathname === '/api/admin/catalog' && method === 'PUT') {
     const body = await readJson(request);
@@ -131,13 +191,14 @@ async function admin(request, env, pathname) {
     return json({ ...data, revision });
   }
   if (pathname === '/api/admin/orders' && method === 'GET') {
-    const { results } = await db.prepare('SELECT id, status, details, file_key, created_at FROM orders ORDER BY created_at DESC LIMIT 100').all();
+    const filter = remote ? " WHERE status = 'demo'" : '';
+    const { results } = await db.prepare('SELECT id, status, details, file_key, created_at FROM orders' + filter + ' ORDER BY created_at DESC LIMIT 100').all();
     return json(results.map(({ details, file_key, ...row }) => ({ ...row, details: JSON.parse(details), file_key: Boolean(file_key) })));
   }
   const fileMatch = pathname.match(/^\/api\/admin\/artwork\/([0-9a-f-]+)$/);
   if (fileMatch && method === 'GET') {
-    const row = await db.prepare('SELECT details, file_key FROM orders WHERE id = ?').bind(fileMatch[1]).first();
-    if (!row?.file_key) fail('Artwork was not found.', 404);
+    const row = await db.prepare('SELECT details, file_key, status FROM orders WHERE id = ?').bind(fileMatch[1]).first();
+    if (!row?.file_key || (remote && row.status !== 'demo')) fail('Artwork was not found.', 404);
     const object = await env.BUCKET.get(row.file_key);
     if (!object) fail('Artwork was not found.', 404);
     const { fileName } = JSON.parse(row.details);
@@ -236,55 +297,68 @@ async function receipt(env, url) {
   return json(order);
 }
 
+function demoMethods(path, env) {
+  if (env.DEMO_MODE !== 'true') return [];
+  if (path === '/api/catalog') return ['GET'];
+  if (path === '/api/checkout') return ['POST'];
+  if (!demoAdminTarget(env)) return [];
+  if (path === '/api/admin/catalog') return ['GET', 'PUT'];
+  if (['/api/admin/exchange', '/api/admin/logout'].includes(path)) return ['POST'];
+  if (['/api/admin/session', '/api/admin/orders'].includes(path) || /^\/api\/admin\/artwork\/[a-f0-9-]+$/.test(path)) return ['GET'];
+  return [];
+}
+
 async function route(request, env, url, corsOrigin) {
-    try {
-      const method = request.method;
-      const path = url.pathname;
-      if (method === 'OPTIONS' && corsOrigin) {
-        const allowedMethod = path === '/api/catalog' ? 'GET' : 'POST';
-        if (request.headers.get('Access-Control-Request-Method') !== allowedMethod) {
-          fail('Method is unavailable for the public demo.', 405);
-        }
-        return new Response(null, { status: 204, headers: { ...responseHeaders, 'Access-Control-Allow-Methods': allowedMethod } });
-      }
-      if (path === '/api/stripe/webhook' && method === 'POST') {
-        const raw = await (await cappedBody(request, 128000)).text();
-        await stripeEvent(request, env, raw, sign, equal);
-        return json({ received: true });
-      }
-      if (!path.startsWith('/api/')) {
-        const asset = assets[path] ?? (path === '/admin/' ? assets['/admin'] : undefined);
-        if (!asset || !['GET', 'HEAD'].includes(method)) return new Response('Page not found.', { status: 404, headers: responseHeaders });
-        const body = method === 'HEAD' ? null : asset.binary ? Uint8Array.from(atob(asset.body), (char) => char.charCodeAt(0)) : asset.body;
-        return new Response(body, { headers: { ...responseHeaders, 'Content-Type': asset.type, 'Cache-Control': asset.binary ? 'public, max-age=86400' : 'no-cache' } });
-      }
-      if (!env.DB) fail('The order database is unavailable.', 503);
-      if (['POST', 'PUT'].includes(method)) {
-        const origin = request.headers.get('origin');
-        if (origin !== url.origin && !(method === 'POST' && path === '/api/checkout' && corsOrigin)) {
-          fail('This request must come from the storefront.', 403);
-        }
-      }
-      if (path.startsWith('/api/admin/')) return await admin(request, env, path);
-      if (path === '/api/catalog' && method === 'GET') return await publicCatalog(env);
-      if (path === '/api/checkout' && method === 'POST') return await checkout(request, env, url);
-      if (path === '/api/receipt' && method === 'GET') return await receipt(env, url);
-      return json({ error: 'Page not found.' }, 404);
-    } catch (error) {
-      if (error instanceof ValidationError) return json({ error: error.message }, error.status);
-      console.error(error.message);
-      return json({ error: 'Something went wrong. Please try again.' }, 500);
+  try {
+    const method = request.method;
+    const path = url.pathname;
+    if (path === '/api/stripe/webhook' && method === 'POST') {
+      const raw = await (await cappedBody(request, 128000)).text();
+      await stripeEvent(request, env, raw, sign, equal);
+      return json({ received: true });
     }
+    if (!path.startsWith('/api/')) {
+      const asset = assets[path] ?? (path === '/admin/' ? assets['/admin'] : undefined);
+      if (!asset || !['GET', 'HEAD'].includes(method)) return new Response('Page not found.', { status: 404, headers: responseHeaders });
+      const body = method === 'HEAD' ? null : asset.binary ? Uint8Array.from(atob(asset.body), (char) => char.charCodeAt(0)) : asset.body;
+      return new Response(body, { headers: { ...responseHeaders, 'Content-Type': asset.type, 'Cache-Control': asset.binary ? 'public, max-age=86400' : 'no-cache' } });
+    }
+    if (!env.DB) fail('The order database is unavailable.', 503);
+    if (['POST', 'PUT'].includes(method) && request.headers.get('Origin') !== url.origin && !corsOrigin) {
+      fail('This request must come from the storefront.', 403);
+    }
+    if (path === '/api/admin/authorize' && method === 'GET') return await authorizeDemoAdmin(request, env, url);
+    if (path.startsWith('/api/admin/')) return await admin(request, env, path, Boolean(corsOrigin));
+    if (path === '/api/catalog' && method === 'GET') return await publicCatalog(env);
+    if (path === '/api/checkout' && method === 'POST') return await checkout(request, env, url);
+    if (path === '/api/receipt' && method === 'GET') return await receipt(env, url);
+    return json({ error: 'Page not found.' }, 404);
+  } catch (error) {
+    if (error instanceof ValidationError) return json({ error: error.message }, error.status);
+    console.error(error.message);
+    return json({ error: 'Something went wrong. Please try again.' }, 500);
+  }
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const publicDemoRoute = ['/api/catalog', '/api/checkout'].includes(url.pathname);
+    const methods = demoMethods(url.pathname, env);
     const origin = request.headers.get('Origin');
-    const corsOrigin = publicDemoRoute && env.DEMO_MODE === 'true' && origin && origin === env.DEMO_STOREFRONT_ORIGIN ? origin : null;
+    const preflight = request.method === 'OPTIONS';
+    const method = preflight ? request.headers.get('Access-Control-Request-Method') : request.method;
+    const corsOrigin = origin && origin === env.DEMO_STOREFRONT_ORIGIN && methods.includes(method) ? origin : null;
+    if (preflight && corsOrigin) {
+      return new Response(null, { status: 204, headers: {
+        ...responseHeaders,
+        'Access-Control-Allow-Origin': corsOrigin,
+        'Access-Control-Allow-Methods': method,
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+        Vary: 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers',
+      } });
+    }
     const response = await route(request, env, url, corsOrigin);
-    if (publicDemoRoute) response.headers.append('Vary', 'Origin');
+    if (methods.length) response.headers.append('Vary', 'Origin');
     if (corsOrigin) response.headers.set('Access-Control-Allow-Origin', corsOrigin);
     return response;
   },
